@@ -87,7 +87,8 @@ defmodule Mix.Tasks.PublishCheck do
     version
   end
 
-  defp check_planned!([], _mix_version), do: Mix.raise("No release (## vX.Y.Z) found in CHANGELOG.md")
+  defp check_planned!([], _mix_version),
+    do: Mix.raise("No release (## vX.Y.Z) found in CHANGELOG.md")
 
   defp release_versions!(lines) do
     today = Date.utc_today()
@@ -97,7 +98,9 @@ defmodule Mix.Tasks.PublishCheck do
     problems = for {heading, {:error, reason}} <- parsed, do: "\"## #{heading}\": #{reason}"
 
     if problems != [] do
-      Mix.raise("Not ready: CHANGELOG.md has invalid headings:\n  " <> Enum.join(problems, "\n  "))
+      Mix.raise(
+        "Not ready: CHANGELOG.md has invalid headings:\n  " <> Enum.join(problems, "\n  ")
+      )
     end
 
     for {_heading, {:ok, version}} <- parsed, do: version

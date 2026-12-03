@@ -25,14 +25,15 @@ defmodule SfoxCredo.MixProject do
         plt_add_apps: [:mix, :credo],
         plt_local_path: "priv/plts/project",
         plt_core_path: "priv/plts/core"
+      ],
+      hex: [
+        ignore_advisories: hex_ignore_advisories()
       ]
     ]
   end
 
   def application do
-    [
-      extra_applications: [:logger]
-    ]
+    [extra_applications: [:logger]]
   end
 
   def cli do
@@ -47,14 +48,15 @@ defmodule SfoxCredo.MixProject do
     ]
   end
 
+  defp elixirc_paths(:test), do: ["lib", "test/support"]
+  defp elixirc_paths(:dev), do: ["lib", "support"]
+  defp elixirc_paths(_), do: ["lib"]
+
   defp package do
     [
       maintainers: ["sFOX"],
       licenses: ["Apache-2.0"],
-      files: ~w(
-        lib .formatter.exs mix.exs licences/* CHANGELOG.md CODE_OF_CONDUCT.md
-        CONTRIBUTING.md LICENCE.md README.md SECURITY.md
-      ),
+      files: ~w(lib .formatter.exs mix.exs licences/* *.md),
       links: %{
         "GitHub" => "https://github.com/sfoxhq/sfox_credo",
         "Changelog" => "https://github.com/sfoxhq/sfox_credo/blob/main/CHANGELOG.md",
@@ -80,10 +82,6 @@ defmodule SfoxCredo.MixProject do
     ]
   end
 
-  defp elixirc_paths(:test), do: ["lib", "test/support"]
-  defp elixirc_paths(:dev), do: ["lib", "support"]
-  defp elixirc_paths(_), do: ["lib"]
-
   defp deps do
     [
       {:ash, "~> 3.0", optional: true},
@@ -93,7 +91,8 @@ defmodule SfoxCredo.MixProject do
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
       {:excoveralls, "~> 0.18", only: [:test]},
       {:ex_doc, "~> 0.29", only: [:dev, :test], runtime: false},
-      {:quokka, "~> 2.6", only: [:dev, :test], runtime: false}
+      {:quokka, "~> 2.6", only: [:dev, :test], runtime: false},
+      {:sobelow, ">= 0.0.0", only: [:dev, :test], runtime: false}
     ]
   end
 
@@ -101,5 +100,9 @@ defmodule SfoxCredo.MixProject do
     [
       tool: ExCoveralls
     ]
+  end
+
+  defp hex_ignore_advisories do
+    []
   end
 end

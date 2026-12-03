@@ -13,23 +13,20 @@ concurrency:
 
 jobs:
   publish:
-    name: Publish to Hex
-
-    environment: publish
-    env:
-      LANG: en_US.UTF-8
-      LC_CTYPE: en_US.UTF-8
+    name: Publish to hex.pm
 
     runs-on: ubuntu-latest
 
+    environment: publish
+
     permissions:
-      id-token: write # Required for workload identities
       contents: write # Required to create the release
+      id-token: write # Required to get Hex authentication
 
     steps:
       - name: Harden Runner
         if: ${{ !github.event.repository.private }}
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
           egress-policy: block
           allowed-endpoints: >
