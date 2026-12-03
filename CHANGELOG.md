@@ -6,6 +6,13 @@ SPDX-FileCopyrightText: 2026 sFOX and contributors <https://github.com/sfoxhq/sf
 SPDX-License-Identifier: Apache-2.0
 -->
 
+## v0.2.1 / 2026-12-03
+
+- Fix a bug in `Check.Refactor.AshCallInEnum` where unnecessary warnings are
+  printed. This requires a minor change to the message that's output.
+
+- Fix a Sobelow false-positive
+
 ## v0.2.0 / 2026-11-20
 
 ### Breaking Changes
