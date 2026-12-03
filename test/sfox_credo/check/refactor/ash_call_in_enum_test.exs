@@ -271,7 +271,10 @@ defmodule SfoxCredo.Check.Refactor.AshCallInEnumTest do
     """
     |> to_source_file()
     |> run_check(AshCallInEnum)
-    |> assert_issues(fn issues -> assert Enum.map(issues, & &1.line_no) == [6, 7] end)
+    |> assert_issues(fn issues ->
+      assert Enum.map(issues, &{&1.line_no, &1.trigger}) == [{6, "A.get!"}, {7, "Elixir.Ash.get!"}]
+      assert hd(issues).message =~ "`Ash.get!` runs once"
+    end)
   end
 
   test "does not flag a module aliased as Enum or Ash" do
@@ -312,11 +315,13 @@ defmodule SfoxCredo.Check.Refactor.AshCallInEnumTest do
     |> run_check(AshCallInEnum)
     |> assert_issues(fn issues ->
       assert Enum.map(issues, &{&1.line_no, &1.trigger}) == [
-               {3, "fetch/1"},
-               {4, "fetch/1"},
-               {5, "fetch/1"},
-               {6, "fetch/2"}
+               {3, "fetch"},
+               {4, "fetch"},
+               {5, "fetch"},
+               {6, "fetch"}
              ]
+
+      assert Enum.at(issues, 3).message =~ "`fetch/2` calls"
 
       assert hd(issues).message =~ "`fetch/1` calls `Ash.get!`"
     end)
@@ -334,7 +339,7 @@ defmodule SfoxCredo.Check.Refactor.AshCallInEnumTest do
     """
     |> to_source_file()
     |> run_check(AshCallInEnum)
-    |> assert_issue(%{line_no: 3, trigger: "current/0"})
+    |> assert_issue(%{line_no: 3, trigger: "current"})
   end
 
   test "flags a loop in a script outside any module" do
@@ -347,7 +352,7 @@ defmodule SfoxCredo.Check.Refactor.AshCallInEnumTest do
     """
     |> to_source_file("priv/repo/seeds.exs")
     |> run_check(AshCallInEnum)
-    |> assert_issue(%{line_no: 2, trigger: "seed/1"})
+    |> assert_issue(%{line_no: 2, trigger: "seed"})
   end
 
   test "does not follow local functions more than one level" do

@@ -302,11 +302,13 @@ if Code.ensure_loaded?(Ash) do
       issues
     end
 
-    defp call_issues({{:., _, [_module, _function]}, _, _args} = node, _helpers, aliases) do
+    # The trigger is the call as written (`A.get!` through an alias), because Credo reads
+    # the trigger from the source at the issue's column.
+    defp call_issues({{:., _, [module, _function]}, _, _args} = node, _helpers, aliases) do
       case ash_call(node, aliases) do
         {function, meta} ->
           [
-            {meta[:line], meta[:column], "Ash.#{function}",
+            {meta[:line], meta[:column], "#{Macro.to_string(module)}.#{function}",
              "`Ash.#{function}` runs once for each element. Use one call for the full collection."}
           ]
 
@@ -331,7 +333,7 @@ if Code.ensure_loaded?(Ash) do
       case Map.fetch(helpers, {name, arity}) do
         {:ok, function} ->
           [
-            {meta[:line], meta[:column], "#{name}/#{arity}",
+            {meta[:line], meta[:column], to_string(name),
              "`#{name}/#{arity}` calls `Ash.#{function}`, which runs once for each element. " <>
                "Use one call for the full collection."}
           ]
