@@ -212,14 +212,14 @@ defmodule SfoxCredo.Check.LoggerCalls do
   defp walk({:|>, _, [lhs, {callee, meta, args}]} = node, env, ctx, acc) when is_list(args) do
     case classify(callee, meta, [lhs | args], env, ctx) do
       nil -> walk_children(node, env, ctx, acc)
-      raw -> walk_list([lhs | args], env, ctx, [evaluate(raw, env, ctx) | acc])
+      base -> walk_list([lhs | args], env, ctx, [evaluate(base, env, ctx) | acc])
     end
   end
 
   defp walk({callee, meta, args} = node, env, ctx, acc) when is_list(args) do
     case classify(callee, meta, args, env, ctx) do
       nil -> walk_children(node, env, ctx, acc)
-      raw -> walk_children(node, env, ctx, [evaluate(raw, env, ctx) | acc])
+      base -> walk_children(node, env, ctx, [evaluate(base, env, ctx) | acc])
     end
   end
 
@@ -547,15 +547,15 @@ defmodule SfoxCredo.Check.LoggerCalls do
 
   ## Calls
 
-  defp evaluate(raw, env, ctx) do
-    metadata = raw.metadata ++ lazy_metadata(raw.message)
+  defp evaluate(base, env, ctx) do
+    metadata = base.metadata ++ lazy_metadata(base.message)
 
     %{
-      line: raw.line,
-      function: raw.function,
+      line: base.line,
+      function: base.function,
       scope: ctx.scope,
-      message: origins(raw.message, env),
-      formats: Map.get(raw, :formats, []),
+      message: origins(base.message, env),
+      formats: Map.get(base, :formats, []),
       metadata: Enum.flat_map(metadata, &metadata_entries(&1, env)),
       metadata_params: Enum.flat_map(metadata, &metadata_params(&1, env))
     }
@@ -611,15 +611,15 @@ defmodule SfoxCredo.Check.LoggerCalls do
 
   defp build_call(function, line, args, functions, env) do
     case {shape(function, length(args), functions), args} do
-      {:level, [message]} -> raw(function, line, message, [])
-      {:level, [message, metadata | _]} -> raw(function, line, message, [metadata])
-      {:log, [_level, message]} -> raw(function, line, message, [])
-      {:log, [_level, message, metadata | _]} -> raw(function, line, message, [metadata])
-      {:metadata, [metadata]} -> raw(function, line, nil, [metadata])
+      {:level, [message]} -> base(function, line, message, [])
+      {:level, [message, metadata | _]} -> base(function, line, message, [metadata])
+      {:log, [_level, message]} -> base(function, line, message, [])
+      {:log, [_level, message, metadata | _]} -> base(function, line, message, [metadata])
+      {:metadata, [metadata]} -> base(function, line, nil, [metadata])
       # An extra logger function's argument roles aren't configured. An argument holding
       # metadata pairs (a keyword list or map, or a variable assigned one) is metadata;
       # every other argument is part of the message.
-      {:extra, args} -> raw(function, line, Enum.reject(args, &pairs?(&1, env)), args)
+      {:extra, args} -> base(function, line, Enum.reject(args, &pairs?(&1, env)), args)
       _ -> nil
     end
   end
@@ -630,7 +630,7 @@ defmodule SfoxCredo.Check.LoggerCalls do
     metadata =
       for(role <- roles, metadata <- wrapper_metadata(role, args), do: metadata)
 
-    raw(function, line, message, metadata)
+    base(function, line, message, metadata)
   end
 
   defp wrapper_metadata({:metadata, index}, args), do: [Enum.at(args, index)]
@@ -645,18 +645,18 @@ defmodule SfoxCredo.Check.LoggerCalls do
   defp erlang_call(:log, line, [_level | args], env), do: erlang_log(:log, line, args, env)
 
   defp erlang_call(function, line, [metadata], _env) when function in @erlang_metadata do
-    raw(function, line, nil, [metadata])
+    base(function, line, nil, [metadata])
   end
 
   defp erlang_call(_function, _line, _args, _env), do: nil
 
-  defp erlang_log(function, line, [message], _env), do: raw(function, line, message, [])
+  defp erlang_log(function, line, [message], _env), do: base(function, line, message, [])
 
   # A second argument is metadata when it is a map (a literal or a variable assigned one);
   # otherwise it is the format's argument list.
   defp erlang_log(function, line, [message, second], env) do
     if map?(second, env) do
-      raw(function, line, message, [second])
+      base(function, line, message, [second])
     else
       erlang_format(function, line, message, second, [])
     end
@@ -674,7 +674,7 @@ defmodule SfoxCredo.Check.LoggerCalls do
   # is scanned.
   defp erlang_format(function, line, format, format_args, metadata) do
     function
-    |> raw(line, [format, format_args], metadata)
+    |> base(line, [format, format_args], metadata)
     |> Map.put(:formats, for(directive <- format_directives(format), do: {directive, line}))
   end
 
@@ -707,7 +707,7 @@ defmodule SfoxCredo.Check.LoggerCalls do
   defp map?({:|>, _, [_lhs, rhs]}, env), do: map?(rhs, env)
   defp map?(_ast, _env), do: false
 
-  defp raw(function, line, message, metadata) do
+  defp base(function, line, message, metadata) do
     %{line: line, function: function, message: message, metadata: metadata}
   end
 
